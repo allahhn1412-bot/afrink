@@ -26,6 +26,10 @@ label{font-weight:bold;font-size:14px}
 .section.active{display:block}
 .notice{background:#fff7df;color:#74551a;padding:14px;border-radius:10px;line-height:2;margin-top:15px}
 .project{background:#f2f8f4;padding:14px;border-radius:10px;margin:10px 0;line-height:2}
+.project button{width:100%;text-align:right;background:#e8f4ec;color:#176b43;line-height:2}
+.project button:hover{background:#d9ecdf}
+.status{display:inline-block;background:#fff2cf;color:#74551a;padding:7px 12px;border-radius:8px;margin:8px 0}
+.detail-text{background:#f2f8f4;padding:14px;border-radius:10px;line-height:2;overflow-wrap:anywhere}
 footer{text-align:center;color:#718477;padding:25px}
 </style>
 </head>
@@ -85,13 +89,20 @@ footer{text-align:center;color:#718477;padding:25px}
 <button type="submit">ثبت درخواست</button>
 <button type="button" class="secondary" onclick="showHome()">بازگشت</button>
 </form>
-
 <div id="result"></div>
 </div>
 
 <div class="card">
 <h2>پروژه‌های من</h2>
-<div id="projects">هنوز درخواستی ثبت نشده است.</div>
+<div id="projects">در حال بارگذاری...</div>
+</div>
+</section>
+
+<section id="details" class="section">
+<div class="card">
+<h2>جزئیات پروژه</h2>
+<div id="projectDetails"></div>
+<button class="secondary" onclick="backToProjects()">بازگشت به پروژه‌ها</button>
 </div>
 </section>
 </main>
@@ -99,51 +110,139 @@ footer{text-align:center;color:#718477;padding:25px}
 <footer>آفرینک؛ آغاز مسیر خلاقیت و نوآوری</footer>
 
 <script>
-function showStudio(){
-document.getElementById('home').classList.remove('active');
-document.getElementById('studio').classList.add('active');
+function getProjects(){
+try{
+return JSON.parse(localStorage.getItem('afrinkProjects')||'[]');
+}catch(e){
+return [];
+}
+}
+
+function saveProjects(items){
+localStorage.setItem('afrinkProjects',JSON.stringify(items));
+}
+
+function showSection(id){
+document.querySelectorAll('.section').forEach(function(section){
+section.classList.remove('active');
+});
+document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
+}
+
+function showStudio(){
+showSection('studio');
 showProjects();
 }
 
 function showHome(){
-document.getElementById('studio').classList.remove('active');
-document.getElementById('home').classList.add('active');
-window.scrollTo(0,0);
+showSection('home');
+}
+
+function backToProjects(){
+showStudio();
 }
 
 function showProjects(){
-let items=JSON.parse(localStorage.getItem('afrinkProjects')||'[]');
+let items=getProjects();
 let box=document.getElementById('projects');
+box.innerHTML='';
+
 if(items.length===0){
 box.textContent='هنوز درخواستی ثبت نشده است.';
 return;
 }
-box.innerHTML='';
-items.forEach(function(item){
+
+items.forEach(function(item,index){
 let div=document.createElement('div');
 div.className='project';
-div.textContent=item.prompt+' | '+item.style+' | '+item.duration;
+
+let btn=document.createElement('button');
+btn.type='button';
+btn.textContent=(item.prompt||'پروژه بدون عنوان')+' | '+(item.style||'')+' | '+(item.duration||'')+' — مشاهده جزئیات';
+
+btn.addEventListener('click',function(){
+showDetails(index);
+});
+
+div.appendChild(btn);
 box.appendChild(div);
 });
 }
 
+function addLine(parent,label,value){
+let title=document.createElement('strong');
+title.textContent=label;
+parent.appendChild(title);
+
+let content=document.createElement('div');
+content.className='detail-text';
+content.textContent=value||'ثبت نشده';
+parent.appendChild(content);
+}
+
+function showDetails(index){
+let items=getProjects();
+let item=items[index];
+
+if(!item){
+alert('پروژه پیدا نشد.');
+return;
+}
+
+let box=document.getElementById('projectDetails');
+box.innerHTML='';
+
+addLine(box,'موضوع ویدئو',item.prompt);
+addLine(box,'سبک ویدئو',item.style);
+addLine(box,'مدت ویدئو',item.duration);
+addLine(box,'اندازه تصویر',item.ratio);
+
+let status=document.createElement('div');
+status.className='status';
+status.textContent='وضعیت: '+(item.status||'ثبت‌شده');
+box.appendChild(status);
+
+if(item.createdAt){
+let date=document.createElement('p');
+date.textContent='تاریخ ثبت: '+new Date(item.createdAt).toLocaleString('fa-IR');
+box.appendChild(date);
+}
+
+let note=document.createElement('div');
+note.className='notice';
+note.textContent='درخواست شما ثبت شده است. تولید ویدئوی واقعی پس از اتصال سرویس هوش مصنوعی امکان‌پذیر خواهد بود.';
+box.appendChild(note);
+
+showSection('details');
+}
+
 document.getElementById('videoForm').addEventListener('submit',function(e){
 e.preventDefault();
+
 let item={
-prompt:document.getElementById('prompt').value,
+prompt:document.getElementById('prompt').value.trim(),
 style:document.getElementById('style').value,
 duration:document.getElementById('duration').value,
-ratio:document.getElementById('ratio').value
+ratio:document.getElementById('ratio').value,
+status:'ثبت‌شده',
+createdAt:new Date().toISOString()
 };
-let items=JSON.parse(localStorage.getItem('afrinkProjects')||'[]');
+
+let items=getProjects();
 items.unshift(item);
-localStorage.setItem('afrinkProjects',JSON.stringify(items));
-document.getElementById('result').innerHTML=
-'<div class="notice">درخواست شما با موفقیت ثبت شد و در فهرست پروژه‌ها قرار گرفت. برای تولید واقعی ویدئو، اتصال سرویس هوش مصنوعی در مرحله بعد لازم است.</div>';
+saveProjects(items);
+
+document.getElementById('result').textContent='';
+let notice=document.createElement('div');
+notice.className='notice';
+notice.textContent='درخواست شما با موفقیت ثبت شد و در فهرست پروژه‌ها قرار گرفت. برای تولید واقعی ویدئو، اتصال سرویس هوش مصنوعی در مرحله بعد لازم است.';
+document.getElementById('result').appendChild(notice);
+
 document.getElementById('prompt').value='';
 showProjects();
 });
+showProjects();
 </script>
 
 </body>
