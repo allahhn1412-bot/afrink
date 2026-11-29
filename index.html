@@ -1,67 +1,158 @@
 
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
+const API_URL = "https://afrink-backend-hosein.onrender.com";
 
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-// ذخیره موقت پروژه‌ها برای آزمایش اتصال
-let projects = [];
-
-app.get("/", (req, res) => {
-  res.send("Afrink Backend is running!");
-});
-
-app.get("/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "Afrink server is healthy"
+function showSection(id) {
+  document.querySelectorAll(".section").forEach(section => {
+    section.classList.remove("active");
   });
-});
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
 
-// دریافت فهرست پروژه‌ها
-app.get("/api/projects", (req, res) => {
-  res.json({
-    success: true,
-    projects: projects
-  });
-});
+function showStudio() {
+  showSection("studio");
+  showProjects();
+}
 
-// ثبت پروژه جدید
-app.post("/api/projects", (req, res) => {
-  const { prompt, style, duration, ratio } = req.body;
+function showHome() {
+  showSection("home");
+}
 
-  if (!prompt || !style || !duration || !ratio) {
-    return res.status(400).json({
-      success: false,
-      message: "اطلاعات پروژه کامل نیست."
+function backToProjects() {
+  showStudio();
+}
+
+async function showProjects() {
+  const box = document.getElementById("projects");
+  box.textContent = "در حال دریافت پروژه‌ها...";
+
+  try {
+    const response = await fetch(`${API_URL}/api/projects`);
+
+    if (!response.ok) {
+      throw new Error("خطا در دریافت پروژه‌ها");
+    }
+
+    const data = await response.json();
+    const items = data.projects || [];
+
+    box.innerHTML = "";
+
+    if (items.length === 0) {
+      box.textContent = "هنوز درخواستی ثبت نشده است.";
+      return;
+    }
+
+    items.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "project";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent =
+        (item.prompt || "پروژه بدون عنوان") +
+        " | " + (item.style || "") +
+        " | " + (item.duration || "") +
+        " — مشاهده جزئیات";
+
+      btn.addEventListener("click", () => showDetails(item));
+
+      div.appendChild(btn);
+      box.appendChild(div);
     });
+
+  } catch (error) {
+    box.textContent =
+      "دریافت پروژه‌ها ناموفق بود. لطفاً اتصال اینترنت و سرور را بررسی کنید.";
+  }
+}
+
+function addLine(parent, label, value) {
+  const title = document.createElement("strong");
+  title.textContent = label;
+  parent.appendChild(title);
+
+  const content = document.createElement("div");
+  content.className = "detail-text";
+  content.textContent = value || "ثبت نشده";
+  parent.appendChild(content);
+}
+
+function showDetails(item) {
+  const box = document.getElementById("projectDetails");
+  box.innerHTML = "";
+
+  addLine(box, "موضوع ویدئو", item.prompt);
+  addLine(box, "سبک ویدئو", item.style);
+  addLine(box, "مدت ویدئو", item.duration);
+  addLine(box, "اندازه تصویر", item.ratio);
+
+  const status = document.createElement("div");
+  status.className = "status";
+  status.textContent = "وضعیت: " + (item.status || "ثبت‌شده");
+  box.appendChild(status);
+
+  if (item.createdAt) {
+    const date = document.createElement("p");
+    date.textContent =
+      "تاریخ ثبت: " +
+      new Date(item.createdAt).toLocaleString("fa-IR");
+    box.appendChild(date);
   }
 
-  const project = {
-    id: Date.now().toString(),
-    prompt,
-    style,
-    duration,
-    ratio,
-    status: "ثبت‌شده",
-    createdAt: new Date().toISOString()
+  const note = document.createElement("div");
+  note.className = "notice";
+  note.textContent =
+    "درخواست شما در سرور آفرینک ثبت شده است. تولید ویدئو پس از اتصال سرویس هوش مصنوعی امکان‌پذیر خواهد بود.";
+  box.appendChild(note);
+
+  showSection("details");
+}
+
+document.getElementById("videoForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const result = document.getElementById("result");
+  result.textContent = "در حال ارسال درخواست به سرور...";
+
+  const item = {
+    prompt: document.getElementById("prompt").value.trim(),
+    style: document.getElementById("style").value,
+    duration: document.getElementById("duration").value,
+    ratio: document.getElementById("ratio").value
   };
 
-  projects.unshift(project);
+  try {
+    const response = await fetch(`${API_URL}/api/projects`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(item)
+    });
 
-  res.status(201).json({
-    success: true,
-    message: "پروژه با موفقیت ثبت شد.",
-    project
-  });
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "ثبت درخواست ناموفق بود");
+    }
+
+    result.innerHTML = "";
+
+    const notice = document.createElement("div");
+    notice.className = "notice";
+    notice.textContent =
+      "درخواست شما با موفقیت در سرور آفرینک ثبت شد.";
+    result.appendChild(notice);
+
+    document.getElementById("prompt").value = "";
+
+    await showProjects();
+
+  } catch (error) {
+    result.textContent =
+      "ثبت درخواست انجام نشد. لطفاً اتصال اینترنت و سرور را بررسی کنید.";
+  }
 });
 
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Afrink server running on port ${PORT}`);
-});
+showProjects();
