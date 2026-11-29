@@ -1,249 +1,67 @@
 
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>آفرینک | Afrink</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,sans-serif;background:#f4f8f5;color:#203b2c}
-header{background:linear-gradient(135deg,#126b43,#22a568);color:white;padding:28px 18px;text-align:center}
-header h1{font-size:29px;margin:10px}
-header p{margin:8px}
-.logo{font-size:24px;font-weight:bold}
-main{max-width:760px;margin:35px auto;padding:15px}
-.card{background:white;border-radius:20px;padding:25px;margin-bottom:20px;box-shadow:0 5px 22px #163c2612}
-h2{color:#176b43}
-p{line-height:2}
-button{border:0;border-radius:11px;background:#198754;color:white;padding:14px 22px;font-size:16px;cursor:pointer;font-family:inherit}
-button:hover{background:#126b43}
-.secondary{background:#e8f4ec;color:#176b43}
-input,select,textarea{width:100%;padding:14px;border:1px solid #d5e2d9;border-radius:10px;font-size:15px;margin:8px 0 18px;font-family:inherit;background:white}
-textarea{min-height:110px;resize:vertical}
-label{font-weight:bold;font-size:14px}
-.section{display:none}
-.section.active{display:block}
-.notice{background:#fff7df;color:#74551a;padding:14px;border-radius:10px;line-height:2;margin-top:15px}
-.project{background:#f2f8f4;padding:14px;border-radius:10px;margin:10px 0;line-height:2}
-.project button{width:100%;text-align:right;background:#e8f4ec;color:#176b43;line-height:2}
-.project button:hover{background:#d9ecdf}
-.status{display:inline-block;background:#fff2cf;color:#74551a;padding:7px 12px;border-radius:8px;margin:8px 0}
-.detail-text{background:#f2f8f4;padding:14px;border-radius:10px;line-height:2;overflow-wrap:anywhere}
-footer{text-align:center;color:#718477;padding:25px}
-</style>
-</head>
-<body>
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
 
-<header>
-<div class="logo">Afrink | آفرینک</div>
-<h1>به دنیای آفرینک خوش آمدید</h1>
-<p>ایده‌هایت را به تصویر تبدیل کن</p>
-</header>
+const app = express();
 
-<main>
-<section id="home" class="section active">
-<div class="card">
-<h2>آغاز یک مسیر تازه</h2>
-<p>آفرینک؛ بستری برای خلاقیت، ساخت کلیپ و تولید ویدئو با کمک هوش مصنوعی.</p>
-<button onclick="showStudio()">شروع کنید</button>
-</div>
-<div class="card">
-<h2>با آفرینک چه کار می‌کنیم؟</h2>
-<p>ایده خود را می‌نویسید، سبک ویدئو را انتخاب می‌کنید و برای ساخت آن درخواست می‌فرستید.</p>
-</div>
-</section>
+app.use(cors());
+app.use(express.json());
 
-<section id="studio" class="section">
-<div class="card">
-<h2>استودیوی ساخت ویدئو</h2>
-<p>ایده و موضوع ویدئوی خود را وارد کنید.</p>
+// ذخیره موقت پروژه‌ها برای آزمایش اتصال
+let projects = [];
 
-<form id="videoForm">
-<label>موضوع ویدئو</label>
-<textarea id="prompt" placeholder="مثلاً یک ویدئوی زیبا درباره طبیعت ایران..." required></textarea>
-
-<label>سبک ویدئو</label>
-<select id="style">
-<option>واقع‌گرایانه</option>
-<option>سینمایی</option>
-<option>انیمیشنی</option>
-<option>تبلیغاتی</option>
-<option>آموزشی</option>
-</select>
-
-<label>مدت ویدئو</label>
-<select id="duration">
-<option>۱۵ ثانیه</option>
-<option>۳۰ ثانیه</option>
-<option>۶۰ ثانیه</option>
-</select>
-
-<label>اندازه تصویر</label>
-<select id="ratio">
-<option>عمودی (مناسب موبایل)</option>
-<option>افقی (مناسب تلویزیون)</option>
-<option>مربعی</option>
-</select>
-
-<button type="submit">ثبت درخواست</button>
-<button type="button" class="secondary" onclick="showHome()">بازگشت</button>
-</form>
-<div id="result"></div>
-</div>
-
-<div class="card">
-<h2>پروژه‌های من</h2>
-<div id="projects">در حال بارگذاری...</div>
-</div>
-</section>
-
-<section id="details" class="section">
-<div class="card">
-<h2>جزئیات پروژه</h2>
-<div id="projectDetails"></div>
-<button class="secondary" onclick="backToProjects()">بازگشت به پروژه‌ها</button>
-</div>
-</section>
-</main>
-
-<footer>آفرینک؛ آغاز مسیر خلاقیت و نوآوری</footer>
-
-<script>
-function getProjects(){
-try{
-return JSON.parse(localStorage.getItem('afrinkProjects')||'[]');
-}catch(e){
-return [];
-}
-}
-
-function saveProjects(items){
-localStorage.setItem('afrinkProjects',JSON.stringify(items));
-}
-
-function showSection(id){
-document.querySelectorAll('.section').forEach(function(section){
-section.classList.remove('active');
-});
-document.getElementById(id).classList.add('active');
-window.scrollTo(0,0);
-}
-
-function showStudio(){
-showSection('studio');
-showProjects();
-}
-
-function showHome(){
-showSection('home');
-}
-
-function backToProjects(){
-showStudio();
-}
-
-function showProjects(){
-let items=getProjects();
-let box=document.getElementById('projects');
-box.innerHTML='';
-
-if(items.length===0){
-box.textContent='هنوز درخواستی ثبت نشده است.';
-return;
-}
-
-items.forEach(function(item,index){
-let div=document.createElement('div');
-div.className='project';
-
-let btn=document.createElement('button');
-btn.type='button';
-btn.textContent=(item.prompt||'پروژه بدون عنوان')+' | '+(item.style||'')+' | '+(item.duration||'')+' — مشاهده جزئیات';
-
-btn.addEventListener('click',function(){
-showDetails(index);
+app.get("/", (req, res) => {
+  res.send("Afrink Backend is running!");
 });
 
-div.appendChild(btn);
-box.appendChild(div);
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    message: "Afrink server is healthy"
+  });
 });
-}
 
-function addLine(parent,label,value){
-let title=document.createElement('strong');
-title.textContent=label;
-parent.appendChild(title);
-
-let content=document.createElement('div');
-content.className='detail-text';
-content.textContent=value||'ثبت نشده';
-parent.appendChild(content);
-}
-
-function showDetails(index){
-let items=getProjects();
-let item=items[index];
-
-if(!item){
-alert('پروژه پیدا نشد.');
-return;
-}
-
-let box=document.getElementById('projectDetails');
-box.innerHTML='';
-
-addLine(box,'موضوع ویدئو',item.prompt);
-addLine(box,'سبک ویدئو',item.style);
-addLine(box,'مدت ویدئو',item.duration);
-addLine(box,'اندازه تصویر',item.ratio);
-
-let status=document.createElement('div');
-status.className='status';
-status.textContent='وضعیت: '+(item.status||'ثبت‌شده');
-box.appendChild(status);
-
-if(item.createdAt){
-let date=document.createElement('p');
-date.textContent='تاریخ ثبت: '+new Date(item.createdAt).toLocaleString('fa-IR');
-box.appendChild(date);
-}
-
-let note=document.createElement('div');
-note.className='notice';
-note.textContent='درخواست شما ثبت شده است. تولید ویدئوی واقعی پس از اتصال سرویس هوش مصنوعی امکان‌پذیر خواهد بود.';
-box.appendChild(note);
-
-showSection('details');
-}
-
-document.getElementById('videoForm').addEventListener('submit',function(e){
-e.preventDefault();
-
-let item={
-prompt:document.getElementById('prompt').value.trim(),
-style:document.getElementById('style').value,
-duration:document.getElementById('duration').value,
-ratio:document.getElementById('ratio').value,
-status:'ثبت‌شده',
-createdAt:new Date().toISOString()
-};
-
-let items=getProjects();
-items.unshift(item);
-saveProjects(items);
-
-document.getElementById('result').textContent='';
-let notice=document.createElement('div');
-notice.className='notice';
-notice.textContent='درخواست شما با موفقیت ثبت شد و در فهرست پروژه‌ها قرار گرفت. برای تولید واقعی ویدئو، اتصال سرویس هوش مصنوعی در مرحله بعد لازم است.';
-document.getElementById('result').appendChild(notice);
-
-document.getElementById('prompt').value='';
-showProjects();
+// دریافت فهرست پروژه‌ها
+app.get("/api/projects", (req, res) => {
+  res.json({
+    success: true,
+    projects: projects
+  });
 });
-showProjects();
-</script>
 
-</body>
-</html>
+// ثبت پروژه جدید
+app.post("/api/projects", (req, res) => {
+  const { prompt, style, duration, ratio } = req.body;
+
+  if (!prompt || !style || !duration || !ratio) {
+    return res.status(400).json({
+      success: false,
+      message: "اطلاعات پروژه کامل نیست."
+    });
+  }
+
+  const project = {
+    id: Date.now().toString(),
+    prompt,
+    style,
+    duration,
+    ratio,
+    status: "ثبت‌شده",
+    createdAt: new Date().toISOString()
+  };
+
+  projects.unshift(project);
+
+  res.status(201).json({
+    success: true,
+    message: "پروژه با موفقیت ثبت شد.",
+    project
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Afrink server running on port ${PORT}`);
+});
